@@ -1,0 +1,397 @@
+Here’s a complete **A-to-Z guide** to build your 2D horizontal endless cycle-riding game with a baby on the cycle, using **Flutter + Flame**.
+
+### Game Summary (What you’re building)
+
+- **View**: Side-scrolling (horizontal), endless runner style
+- **Player**: Baby riding a cycle, fixed on the left-middle side of the screen
+- **Movement**: Cycle stays in place (or slight bounce), background + road + obstacles move right → left
+- **Controls**:
+  - Jump → over ground pillars / obstacles
+  - Slide → under floating obstacles
+- **Collectibles**: Coins
+- **Hazards**: Crash = game over + “broke” sound
+- **Themes / Moods** (selectable):
+  1. Beach
+  2. Desert (Moruvuri)
+  3. Winter
+  4. Hot Environment
+- **Audio**:
+  - 4 different background musics (one per mood)
+  - Coin collect sound
+  - Crash / broke sound
+- **Feel**: Smooth parallax, proper animations, score, high score, clean UI
+
+---
+
+## 1. Project Setup
+
+### Required packages (`pubspec.yaml`)
+
+```yaml
+dependencies:
+  flutter:
+    sdk: flutter
+  flame: ^1.18.0          # or latest
+  flame_audio: ^2.10.0
+  shared_preferences: ^2.3.0   # for high score
+  google_fonts: ^6.2.0         # optional nice fonts
+```
+
+Run:
+
+```bash
+flutter create cycle_baby_runner
+cd cycle_baby_runner
+flutter pub get
+```
+
+---
+
+## 2. Folder Structure (Recommended)
+
+```
+lib/
+├── main.dart
+├── game/
+│   ├── cycle_game.dart          # Main FlameGame
+│   ├── components/
+│   │   ├── player.dart          # Baby + Cycle
+│   │   ├── road.dart
+│   │   ├── obstacle.dart        # Pillar + Floating
+│   │   ├── coin.dart
+│   │   ├── background.dart      # Parallax layers
+│   │   └── ui/
+│   │       ├── score_display.dart
+│   │       └── game_over_overlay.dart
+│   ├── managers/
+│   │   ├── obstacle_manager.dart
+│   │   ├── coin_manager.dart
+│   │   └── audio_manager.dart
+│   └── config/
+│       ├── game_config.dart
+│       └── themes.dart          # Beach, Desert, Winter, Hot
+├── screens/
+│   ├── menu_screen.dart
+│   ├── theme_select_screen.dart
+│   └── game_screen.dart
+└── assets/
+    ├── images/
+    │   ├── baby_cycle/          # spritesheet or frames
+    │   ├── obstacles/
+    │   ├── coins/
+    │   └── backgrounds/         # 4 themes × multiple layers
+    └── audio/
+        ├── bgm_beach.mp3
+        ├── bgm_desert.mp3
+        ├── bgm_winter.mp3
+        ├── bgm_hot.mp3
+        ├── coin.wav
+        └── crash.wav
+```
+
+---
+
+## 3. Core Game Architecture
+
+### Main Game Class (`cycle_game.dart`)
+
+```dart
+class CycleGame extends FlameGame with HasCollisionDetection, TapDetector {
+  late Player player;
+  late ObstacleManager obstacleManager;
+  late CoinManager coinManager;
+  late Background background;
+  late AudioManager audio;
+
+  ThemeType currentTheme = ThemeType.beach;
+  int score = 0;
+  bool isGameOver = false;
+  double gameSpeed = 200; // increases over time
+
+  @override
+  Future<void> onLoad() async {
+    // load all images + audio
+    // create components
+  }
+
+  void startGame(ThemeType theme) { ... }
+  void onJump() { player.jump(); }
+  void onSlide() { player.slide(); }
+  void onCrash() { ... }
+  void addScore(int value) { ... }
+}
+```
+
+---
+
+## 4. Player (Baby + Cycle)
+
+**Position**: Fixed on left side (x ≈ 120–150), y changes for jump/slide.
+
+**States**:
+- Running / Riding (default animation)
+- Jumping
+- Sliding
+- Crash
+
+**Implementation tips**:
+- Use `SpriteAnimationComponent` or `SpriteAnimationGroupComponent`
+- Physics: simple gravity + velocity for jump
+- Slide: temporary height reduction + different animation + invincibility frames while sliding
+- Collision box: smaller than visual sprite (especially for slide)
+
+```dart
+class Player extends SpriteAnimationGroupComponent
+    with CollisionCallbacks, HasGameRef<CycleGame> {
+  // jump, slide, update gravity, etc.
+}
+```
+
+---
+
+## 5. Background & Parallax
+
+Use Flame’s `ParallaxComponent` or multiple layers:
+
+- Far background (sky, mountains, sea) – slowest
+- Mid layer (palm trees, dunes, snow hills)
+- Near layer (roadside objects)
+- Road itself (scrolling ground)
+
+Each theme has its own set of layers.
+When theme changes → reload or swap the parallax layers.
+
+---
+
+## 6. Obstacles
+
+Two types:
+
+| Type       | Description                  | Action needed |
+|------------|------------------------------|---------------|
+| Ground Pillar | Tall obstacle on road      | Jump         |
+| Floating   | Hanging in air               | Slide        |
+
+Spawn randomly with increasing difficulty (faster + closer gaps).
+
+Use an `ObstacleManager` that:
+- Spawns every X seconds (or based on distance)
+- Chooses type randomly
+- Increases spawn rate + speed as score rises
+
+---
+
+## 7. Coins
+
+- Spawn in patterns (single, double, arc, after obstacles)
+- Attract or just collect on collision
+- Add score + play coin sound
+
+---
+
+## 8. Themes / Moods System
+
+```dart
+enum ThemeType { beach, desert, winter, hot }
+
+class ThemeData {
+  final String name;
+  final List<String> backgroundLayers;
+  final String bgm;
+  final Color roadColor;
+  // etc.
+}
+```
+
+In menu → Theme Select Screen → pass selected theme to `CycleGame`.
+
+---
+
+## 9. Audio Manager
+
+```dart
+class AudioManager {
+  void playBgm(ThemeType theme);
+  void playCoin();
+  void playCrash();
+  void stopBgm();
+}
+```
+
+Use `flame_audio` (AudioPool for short sounds is best).
+
+---
+
+## 10. Game Loop & Difficulty
+
+In `update(double dt)`:
+- Increase `gameSpeed` slowly
+- Move all obstacles, coins, road
+- Check collisions
+- Spawn new objects when needed
+
+---
+
+## 11. UI & Screens Flow
+
+1. **Splash / Loading**
+2. **Main Menu** (Play, High Score, Settings)
+3. **Theme Select** (4 cards: Beach / Desert / Winter / Hot)
+4. **Game Screen** (FlameGame + overlays)
+5. **Game Over Overlay** (Score, High Score, Restart, Back to Theme)
+
+Overlays in Flame:
+- Score (top)
+- Game Over panel
+- Pause (optional)
+
+---
+
+## 12. Animations Needed
+
+You will need (or AI-generate / commission):
+
+- Baby + Cycle ride cycle animation (6–8 frames)
+- Jump animation
+- Slide animation
+- Crash animation (optional)
+- Coin spin
+- Simple particle effects on collect / crash
+
+**Tip**: Use a spritesheet + `SpriteAnimationData.sequenced`.
+
+---
+
+## 13. Assets You Need to Provide / Create
+
+**Images**:
+- 4 full background sets (multiple layers each)
+- Road / path for each theme
+- Pillar obstacle
+- Floating obstacle
+- Coin
+- Baby + Cycle spritesheet
+- UI buttons, frames, etc.
+
+**Audio**:
+- 4 looping BGM tracks
+- Coin SFX
+- Crash / broke SFX
+
+---
+
+## 14. Step-by-Step Development Order (Recommended)
+
+1. Create Flutter + Flame project + basic empty game
+2. Make scrolling background + road (one theme first)
+3. Add Player with idle ride animation + jump
+4. Add simple ground obstacle + collision → jump over
+5. Add floating obstacle + slide
+6. Add coin collection + score
+7. Make obstacle + coin spawner (manager)
+8. Add increasing speed / difficulty
+9. Implement all 4 themes + theme select screen
+10. Add audio (BGM + SFX)
+11. Game over, high score, restart
+12. Polish: particles, screen shake on crash, better animations, UI
+13. Test on real device (performance is important)
+
+---
+
+## 15. Important Tips for “Actual Game” Feel
+
+- Use parallax (very important)
+- Slight vertical bounce on the cycle while riding
+- Smooth jump arc (not linear)
+- Slide has a clear visual difference
+- Camera can have tiny shake on crash
+- Score increases continuously (distance) + coin bonus
+- Sound design is 50% of the fun
+- Keep collision boxes tight
+- Start easy, ramp difficulty after 20–30 seconds
+
+---
+
+## 16. Next Actions for You
+
+1. Create the Flutter project
+2. Decide / collect / generate all assets (I can help you write prompts for AI image generation if you want)
+3. Start coding following the order above
+4. Whenever you get stuck on a specific part (Player jump physics, ObstacleManager, Parallax, Theme system, etc.), just ask me — I will give you the exact code.
+
+Would you like me to start by giving you the **complete starter code** for:
+
+- `main.dart` + basic `CycleGame`
+- Player class with jump + slide
+- Simple scrolling background
+
+Or do you want the **full asset list + AI prompt suggestions** first?
+
+Just tell me where you want to begin.
+
+Read this Properly
+
+
+হ্যাঁ, এই গেম বানাতে **কিছু assets দিতেই হবে**।
+Flame/Flutter নিজে থেকে ছবি, সাউন্ড বা অ্যানিমেশন তৈরি করে না — তোমাকে দিতে হবে।
+
+### যেসব Assets লাগবে
+
+| ধরন              | কী কী লাগবে                                                                 | ফরম্যাট          | কতগুলো (আনুমানিক) |
+|------------------|-----------------------------------------------------------------------------|------------------|-------------------|
+| **ছবি (PNG)**    | ব্যাকগ্রাউন্ড (৪টি মুডের জন্য)                                            | PNG (transparent) | ৪ সেট × ৩-৪ লেয়ার |
+|                  | রোড / পাথ                                                                   | PNG              | ৪টি (প্রতি মুডে ১টি) |
+|                  | বেবি + সাইকেল (রাইডিং অ্যানিমেশন)                                          | PNG Spritesheet  | ১টি (৬-৮ ফ্রেম)   |
+|                  | জাম্প অ্যানিমেশন                                                            | PNG Spritesheet  | ১টি               |
+|                  | স্লাইড অ্যানিমেশন                                                           | PNG Spritesheet  | ১টি               |
+|                  | ক্র্যাশ অ্যানিমেশন (ঐচ্ছিক)                                                | PNG              | ১টি               |
+|                  | পিলার / গ্রাউন্ড অবস্ট্যাকল                                                 | PNG              | ২-৩টি             |
+|                  | ভাসমান অবস্ট্যাকল                                                           | PNG              | ২-৩টি             |
+|                  | কয়েন                                                                        | PNG (spinning)   | ১টি spritesheet   |
+|                  | UI বাটন, ফ্রেম, গেম ওভার প্যানেল ইত্যাদি                                   | PNG              | কয়েকটা            |
+| **অডিও (MP3/WAV)** | ব্যাকগ্রাউন্ড মিউজিক (৪টি মুড)                                             | MP3 (loop)       | ৪টি               |
+|                  | কয়েন কালেক্ট সাউন্ড                                                         | WAV/MP3          | ১টি               |
+|                  | অ্যাকসিডেন্ট / ব্রোক সাউন্ড                                                 | WAV/MP3          | ১টি               |
+| **অ্যানিমেশন**   | উপরের spritesheet গুলোই অ্যানিমেশন হিসেবে ব্যবহার হবে                     | -                | -                 |
+
+---
+
+### সংক্ষেপে কী লাগবে
+
+1. **ছবি (PNG)** → সবচেয়ে বেশি দরকার
+2. **সাউন্ড (MP3/WAV)** → ৪টা BGM + ২টা SFX
+3. **অ্যানিমেশন** → আলাদা ফাইল নয়, spritesheet দিয়েই করা হবে
+
+---
+
+### তোমার কাছে না থাকলে কী করবে?
+
+**অপশন ১: ফ্রি অ্যাসেট সাইট থেকে নাও**
+- OpenGameArt.org
+- Kenney.nl (খুব ভালো ফ্রি গেম অ্যাসেট)
+- itch.io (free assets)
+- Pixabay / Freesound.org (সাউন্ডের জন্য)
+
+**অপশন ২: AI দিয়ে জেনারেট করো**
+- ছবি → Leonardo.ai, Bing Image Creator, Ideogram, Flux
+- অ্যানিমেশন → AI দিয়ে ফ্রেম বাই ফ্রেম বানিয়ে spritesheet বানানো যায়
+- মিউজিক → Suno.ai বা Udio দিয়ে লুপযোগ্য BGM বানানো যায়
+
+**অপশন ৩: আমি তোমাকে সাহায্য করব**
+- তুমি যদি বলো, আমি প্রতিটা অ্যাসেটের জন্য **ভালো AI প্রম্পট** দিয়ে দিতে পারি।
+- অথবা ফ্রি অ্যাসেট লিংক সাজেস্ট করতে পারি।
+
+---
+
+### এখন কী করবে?
+
+বলো তুমি কোনটা চাও:
+
+1. **আমি নিজে অ্যাসেট বানাব / খুঁজব** → তাহলে আমি তোমাকে exact লিস্ট + সাইজ + প্রম্পট দিয়ে দিব।
+2. **ফ্রি অ্যাসেট দিয়ে শুরু করতে চাই** → আমি কিছু ভালো ফ্রি সোর্স সাজেস্ট করব।
+3. **আগে কোড শুরু করি, অ্যাসেট পরে দিব** → Placeholder (রঙিন বক্স) দিয়ে গেম লজিক আগে বানিয়ে ফেলা যায়।
+
+কোনটা করবে বলো, সেই অনুযায়ী গাইড দিচ্ছি।
+
+
+Help me to make this assets

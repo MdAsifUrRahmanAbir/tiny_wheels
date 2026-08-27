@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../res/assets_res.dart';
 import 'menu_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -45,28 +46,27 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           opacity: _fade,
           child: ScaleTransition(
             scale: _scale,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFC107),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(color: const Color(0xFFFFC107).withValues(alpha: 0.4), blurRadius: 30, spreadRadius: 4),
-                    ],
+            child: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFFC107).withValues(alpha: 0.35),
+                    blurRadius: 40,
+                    spreadRadius: 6,
                   ),
-                  child: const Icon(Icons.directions_bike_rounded, size: 56, color: Color(0xFF1A1330)),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(28),
+                child: Image.asset(
+                  AssetsRes.TINY_WHEELS,
+                  width: 200,
+                  height: 200,
+                  fit: BoxFit.cover,
                 ),
-                const SizedBox(height: 18),
-                const Text(
-                  'CYCLE BABY RUNNER',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 1.5),
-                ),
-              ],
+              ),
             ),
           ),
         ),

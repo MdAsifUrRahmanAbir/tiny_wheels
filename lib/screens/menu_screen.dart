@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../audio/audio_manager.dart';
+import '../res/assets_res.dart';
 import '../services/score_service.dart';
 import '../widgets/themed_button.dart';
 import 'about_screen.dart';
@@ -60,61 +61,77 @@ class _MenuScreenState extends State<MenuScreen> with SingleTickerProviderStateM
           SafeArea(
             child: Stack(
               children: [
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 58, 20, 18),
+                  child: Row(
                     children: [
-                      _AnimatedRider(controller: _controller),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'CYCLE BABY',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 36,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 2,
-                          shadows: [Shadow(color: Colors.black45, blurRadius: 8, offset: Offset(0, 3))],
+                      // App logo on the left.
+                      Expanded(
+                        flex: 5,
+                        child: Center(
+                          child: _AnimatedLogo(controller: _controller),
                         ),
                       ),
-                      const Text(
-                        'RUNNER',
-                        style: TextStyle(
-                          color: Color(0xFFFFC107),
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 6,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
+                      const SizedBox(width: 20),
+                      // Title + score + play on the right.
+                      Expanded(
+                        flex: 6,
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD54F), size: 20),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Best: $_highScore',
-                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
+                            const Text(
+                              'CYCLE BABY',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 34,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 2,
+                                shadows: [Shadow(color: Colors.black45, blurRadius: 8, offset: Offset(0, 3))],
+                              ),
+                            ),
+                            const Text(
+                              'RUNNER',
+                              style: TextStyle(
+                                color: Color(0xFFFFC107),
+                                fontSize: 26,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 6,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.3),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD54F), size: 20),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Best: $_highScore',
+                                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            ThemedButton(
+                              label: 'PLAY',
+                              icon: Icons.play_arrow_rounded,
+                              color: const Color(0xFF00C853),
+                              width: 240,
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(builder: (_) => const ThemeSelectScreen()),
+                                );
+                              },
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 20),
-                      ThemedButton(
-                        label: 'PLAY',
-                        icon: Icons.play_arrow_rounded,
-                        color: const Color(0xFF00C853),
-                        width: 240,
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const ThemeSelectScreen()),
-                          );
-                        },
                       ),
                     ],
                   ),
@@ -191,98 +208,35 @@ class _ToggleIcon extends StatelessWidget {
   }
 }
 
-class _AnimatedRider extends StatelessWidget {
+class _AnimatedLogo extends StatelessWidget {
   final AnimationController controller;
-  const _AnimatedRider({required this.controller});
+  const _AnimatedLogo({required this.controller});
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: controller,
-      builder: (context, _) {
-        final bob = math.sin(controller.value * math.pi * 6) * 4;
-        return Transform.translate(
-          offset: Offset(0, bob),
-          child: SizedBox(
-            width: 120,
-            height: 104,
-            child: CustomPaint(painter: _MiniRiderPainter(controller.value)),
-          ),
-        );
+      builder: (context, child) {
+        final bob = math.sin(controller.value * math.pi * 2) * 6;
+        return Transform.translate(offset: Offset(0, bob), child: child);
       },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 260, maxHeight: 260),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10)),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: Image.asset(AssetsRes.TINY_WHEELS, fit: BoxFit.contain),
+          ),
+        ),
+      ),
     );
   }
-}
-
-class _MiniRiderPainter extends CustomPainter {
-  final double t;
-  _MiniRiderPainter(this.t);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final wheelPaint = Paint()..color = const Color(0xFF263238);
-    final rear = Offset(size.width * 0.28, size.height * 0.75);
-    final front = Offset(size.width * 0.75, size.height * 0.75);
-    canvas.drawCircle(rear, 16, wheelPaint);
-    canvas.drawCircle(front, 16, wheelPaint);
-    canvas.drawCircle(rear, 16, Paint()..color = const Color(0xFFB0BEC5)..style = PaintingStyle.stroke..strokeWidth = 2);
-    canvas.drawCircle(front, 16, Paint()..color = const Color(0xFFB0BEC5)..style = PaintingStyle.stroke..strokeWidth = 2);
-
-    final framePaint = Paint()
-      ..color = const Color(0xFFE53935)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round;
-    final seat = Offset(size.width * 0.42, size.height * 0.42);
-    final pedal = Offset(size.width * 0.5, size.height * 0.68);
-    final handlebar = Offset(size.width * 0.82, size.height * 0.46);
-    canvas.drawLine(rear, pedal, framePaint);
-    canvas.drawLine(pedal, seat, framePaint);
-    canvas.drawLine(pedal, front, framePaint);
-    canvas.drawLine(pedal, handlebar, framePaint);
-    canvas.drawLine(seat, handlebar, framePaint);
-
-    final torsoCenter = seat + const Offset(0, -18);
-
-    // Leg connecting hip to pedal, so the rider reads as sitting on the bike.
-    canvas.drawLine(
-      torsoCenter + const Offset(-2, 13),
-      pedal,
-      Paint()
-        ..color = const Color(0xFF1565C0)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Arm connecting torso to handlebar.
-    canvas.drawLine(
-      torsoCenter + const Offset(9, 2),
-      handlebar,
-      Paint()
-        ..color = const Color(0xFFFFC107)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round,
-    );
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromCenter(center: torsoCenter, width: 22, height: 26), const Radius.circular(8)),
-      Paint()..color = const Color(0xFFFFC107),
-    );
-    final headCenter = torsoCenter + const Offset(3, -14);
-    canvas.drawCircle(headCenter, 11, Paint()..color = const Color(0xFFFFD9B3));
-    canvas.drawArc(
-      Rect.fromCenter(center: headCenter + const Offset(0, -2), width: 24, height: 22),
-      math.pi,
-      math.pi,
-      true,
-      Paint()..color = const Color(0xFF1E88E5),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MiniRiderPainter oldDelegate) => true;
 }
 
 class _CloudsPainter extends CustomPainter {

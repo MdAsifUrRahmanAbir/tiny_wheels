@@ -16,7 +16,7 @@ const String kDevPortfolioDisplay = 'abirdev.com';
 const String kWhatsappPersonalDisplay = '+8801877348044';
 const String kWhatsappPersonalUrl = 'https://wa.me/8801877348044';
 
-const String kBizName = 'AmiSysX';
+const String kBizName = 'AmisysX';
 const String kBizTagline =
     'Need a full app or system built? Web, App, E-Commerce or SaaS — any kind.';
 const String kBizWebsiteUrl = 'https://amisysx.com/';
